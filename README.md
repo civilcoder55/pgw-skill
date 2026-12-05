@@ -30,7 +30,13 @@ claude plugin marketplace add civilcoder55/pgw-skill
 claude plugin install pgw@pgw
 ```
 
-Restart Claude Code, then ask, for example, "set up pgw on this server for our Asterisk PBX". Claude loads the skill when a request is about pgw. To load it by hand, run `/pgw:pgw`.
+Restart Claude Code, then call the skill with your request:
+
+```
+/pgw:pgw set up pgw on this server for our Asterisk PBX
+```
+
+The skill runs only when you call it. Claude doesn't load it on its own.
 
 To get a new version of the skill, run `claude plugin update pgw@pgw`. To remove it, run `claude plugin uninstall pgw@pgw`.
 
@@ -44,7 +50,7 @@ mkdir -p ~/.claude/skills
 cp -R pgw-skill/skills/pgw ~/.claude/skills/
 ```
 
-The skill then runs as `/pgw`.
+Call the skill as `/pgw`, followed by your request.
 
 ### Claude apps
 

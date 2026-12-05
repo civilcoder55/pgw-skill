@@ -1,6 +1,6 @@
-# pgw logs
+# Read pgw logs
 
-Converted from the pgw docs at https://docs.pgw.sipmicro.services. The docs site has the latest version.
+From the pgw docs at https://docs.pgw.sipmicro.services.
 
 ## Contents
 
@@ -12,14 +12,6 @@ Converted from the pgw docs at https://docs.pgw.sipmicro.services. The docs site
   - [Push lines](#push-lines)
   - [Messages to watch for](#messages-to-watch-for)
   - [Send logs to a log collector](#send-logs-to-a-log-collector)
-- [Log SIP messages](#log-sip-messages) (https://docs.pgw.sipmicro.services/sip-message-log)
-  - [Turn on the SIP message log](#turn-on-the-sip-message-log)
-  - [How a message looks](#how-a-message-looks)
-  - [What pgw masks](#what-pgw-masks)
-  - [Send the SIP message log to a log collector](#send-the-sip-message-log-to-a-log-collector)
-- [Read the push log](#read-the-push-log) (https://docs.pgw.sipmicro.services/push-log)
-  - [List the newest push events](#list-the-newest-push-events)
-  - [Set how long pgw keeps push events](#set-how-long-pgw-keeps-push-events)
 
 ## Read pgw logs
 
@@ -69,7 +61,7 @@ Lines about a device or a call carry the following fields. A line leaves out a f
 | `device` | The User-Agent of the device's last REGISTER, which names the app and often the phone model. |
 | `upstream` | The name of the upstream that the device registers through. |
 | `upstream_id` | The upstream's ID, for the `pgw upstream` commands. |
-| `app` | The app's name, or its bundle ID when the app has no name. To set the name, run `pgw app set-name`. |
+| `app` | The app's name, or its bundle ID when the app has no name. To set the name, run `pgw app update --name`. |
 
 To follow one device, search for its AOR.
 
@@ -169,147 +161,3 @@ Each line is now one JSON object with the same fields.
 ```
 
 If you also turn on the SIP message log, set `sip_log_format: json`, so the collector gets SIP messages as JSON lines.
-
-## Log SIP messages
-
-*Turn on the SIP message log to see every SIP message that pgw sends and receives, with its secrets masked.*
-
-pgw's normal log says what happened to a call. The SIP message log shows the messages themselves, which you need when the question is what exactly the app or the PBX sent. Use it to debug one call or one registration.
-
-> **Warning:** While the SIP message log is on, pgw's log holds phone numbers and media addresses, and grows with each message. Turn it off when you finish.
-
-### Turn on the SIP message log
-
-**Step 1. Turn on the log and debug logging**
-
-Set `sip_log: true` and `log_level: debug` in the configuration file, or set `PGW_SIP_LOG=true` and `PGW_LOG_LEVEL=debug`. At any other log level, pgw logs no SIP messages and warns at startup.
-
-**Step 2. Restart pgw**
-
-```bash
-sudo systemctl restart pgw
-```
-
-**Step 3. Read the messages of one call**
-
-Replace `CALL_ID` with the call's Call-ID.
-
-```bash
-journalctl -u pgw -o cat | awk -v id=CALL_ID '/^--- sip /{p = ($NF == "call-id=" id)} /^([{]|time=)/{p = 0} p'
-```
-
-The command prints the messages with that Call-ID and skips the other log lines.
-
-To turn the log off, set `sip_log: false` and restart pgw.
-
-### How a message looks
-
-pgw writes each message as a header line, then the message as it went over the network, with its secrets masked. The following REGISTER carries an app's credentials.
-
-```text
---- sip in tls 127.0.0.1:60083 2026-11-15T23:58:59.278176Z call-id=062490ab-b3ba-464b-b6c7-d9292a785f01
-REGISTER sip:localhost SIP/2.0
-Via: SIP/2.0/TLS 127.0.0.1:60083;branch=z9hG4bK9837d2c107;rport
-Max-Forwards: 70
-From: <sip:1005@localhost>;tag=abc2
-To: <sip:1005@localhost>
-Call-ID: 062490ab-b3ba-464b-b6c7-d9292a785f01
-CSeq: 2 REGISTER
-Contact: <sip:1005@127.0.0.1:60083;transport=tls>
-Expires: 600
-User-Agent: Linphone/5.2.5 (iPhone)
-Authorization: [redacted]
-Content-Length: 0
-```
-
-The header line has the following fields, in order.
-
-| Field | Description |
-|---|---|
-| `in` or `out` | `in` for a message that pgw received, `out` for one that it sent. A retransmission appears each time pgw sends it. |
-| Transport | `udp`, `tcp`, `tls`, or `wss`. |
-| Remote address | The address of the peer. |
-| Time | The time in UTC, in RFC 3339 format. |
-| `call-id=` | The message's Call-ID. |
-
-Messages that pgw can't parse don't appear in the SIP message log.
-
-If writing the log falls behind, pgw leaves messages out instead of slowing SIP, and counts them in `pgw_sip_log_dropped_total`.
-
-### What pgw masks
-
-pgw replaces the following values with `[redacted]`:
-
-- `pn-*` parameters
-- The values of the `Authorization`, `Proxy-Authorization`, `Authentication-Info`, `Proxy-Authentication-Info`, `Cookie`, and `Set-Cookie` headers, and of any other header whose name marks it as a secret
-- Passwords in SIP URIs
-- The values of the SDP lines `a=crypto`, `a=ice-pwd`, and `k=`
-
-pgw replaces every message body other than SDP with `[body redacted]`.
-
-### Send the SIP message log to a log collector
-
-A log collector that reads one JSON object per line can't read the text blocks. Set `log_format: json` and `sip_log_format: json`, or `PGW_LOG_FORMAT=json` and `PGW_SIP_LOG_FORMAT=json`, and restart pgw.
-
-pgw then writes each message as one log line with the message `sip message`. The message text is in the `sip` field, and the header line's fields are in `dir`, `transport`, `remote`, and `call_id`. The masking is the same.
-
-To read the messages of one call, replace `CALL_ID` with its Call-ID.
-
-```bash
-journalctl -u pgw -o cat | jq -rR 'fromjson? | select(.msg == "sip message" and .call_id == "CALL_ID") | .sip'
-```
-
-## Read the push log
-
-*List the push events that pgw recorded, and set how long pgw keeps them.*
-
-Use the push log to check whether a device got its call push and what the push service answered. pgw stores each push that it sends, skips, or holds back as a push event in its database.
-
-### List the newest push events
-
-Call the API with your tenant's API key.
-
-```bash
-curl -s -H "Authorization: Bearer $PGW_API_KEY" "http://127.0.0.1:8080/api/v1/push-events?limit=20"
-```
-
-pgw returns the tenant's newest events first, as `{"items": [...]}`. `limit` is from 1 to 1000, and 100 by default. The endpoint has no cursor, so it returns at most the newest `limit` events.
-
-Each event has the following fields.
-
-| Field | Description |
-|---|---|
-| `id` | The event's ID. |
-| `binding_key` | The key of the binding that pgw pushed to. |
-| `type` | `call`, `missed`, `refresh`, or `test`. |
-| `provider` | `apns`, `fcm`, or `webpush`. |
-| `push_type` | The kind of push that pgw sent, such as `voip` or `alert` for APNs, `data` for FCM, or `webpush` for a browser. |
-| `status_code` | The push service's HTTP status, or `0` when pgw got no answer. |
-| `latency_ms` | Milliseconds from the start of the attempt to its end. |
-| `error` | Why the push failed or wasn't sent. Absent when the attempt had no error. |
-| `call_id` | The Call-ID of the call that the push is for. Absent for a push without a call. |
-| `created_at` | When the attempt ended. |
-
-pgw stores an event within about a second of the push. A push that pgw didn't send because the device reached `call_push_rate_per_binding` has no event. A missed-call or test push counts in `pgw_pushes_total` with the result `limited`, and a call counts in `pgw_invites_refused_total` with the reason `call_push_limit`.
-
-When a call ends while its call push still waits in pgw's queue, pgw drops the push and sends no missed-call push. The log line for the push shows `err="push: call ended"`.
-
-After 0.4.0, pgw also drops a queued push when the request that sent it stopped waiting, for example a test push whose admin API client disconnected, or a refresh push that waited longer than its timeout. The push keeps an event and counts in `pgw_pushes_total` with the result `skipped`. Its log line shows `err="push: caller gave up: ..."`, followed by the reason, such as `context canceled`.
-
-### Set how long pgw keeps push events
-
-pgw keeps push events for `push_event_retention_days` days, 7 by default, and deletes older events every 5 minutes. Set `0` to keep events forever. The largest value is `36500`.
-
-**Step 1. Set the retention**
-
-Set the number of days in the configuration file, or set `PGW_PUSH_EVENT_RETENTION_DAYS`.
-
-```yaml
-push_event_retention_days: 30
-```
-
-**Step 2. Restart pgw**
-
-```bash
-sudo systemctl restart pgw
-```

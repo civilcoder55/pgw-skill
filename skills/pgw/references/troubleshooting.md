@@ -1,6 +1,6 @@
 # Troubleshoot pgw
 
-Converted from the pgw docs at https://docs.pgw.sipmicro.services. The docs site has the latest version.
+From the pgw docs at https://docs.pgw.sipmicro.services.
 
 ## Contents
 
@@ -145,7 +145,6 @@ Check the password in the app. For a full AOR, give the AOR room for at least `m
 |---|---|---|
 | `Retry-After: 5` | The source address exceeded `register_rate_per_ip`. | Raise `register_rate_per_ip` if many devices share one address. |
 | A long `Retry-After`, and the log shows `register source banned` | The address, or its IPv6 /64, sent too many refused credentials. | Fix the refused account's password in its app. Then run `pgw ban lift --source <address>`, or wait. See [REGISTER ban](https://docs.pgw.sipmicro.services/security#register-ban). |
-| `Warning: 399 pgw "upstream transport tls is not supported"` | The upstream's transport is `tls`. pgw sends this Warning only after 0.4.0. | Run `pgw upstream update --id <id> --transport tcp`, or `udp` if the PBX doesn't accept TCP. |
 
 In the `register source banned` line, `banned_source` names the banned address or /64, and `aor` is the last refused account. Devices behind the same NAT share the ban.
 
@@ -303,7 +302,7 @@ The PBX sent the device more calls than `call_push_rate_per_binding` allows, for
 
 **Fix**
 
-Fix the loop at the PBX. If the device takes that many calls, raise `call_push_rate_per_binding` or `call_push_burst_per_binding`.
+Fix the loop at the PBX. If the device takes that many calls, raise `call_push_rate_per_binding`.
 
 **Calls to a user fail at once with 480, and the user's other devices don't ring**
 
@@ -552,26 +551,6 @@ pgw writes the reason to standard error after `pgw: `, and exits with status 1.
 | `load certificate:` | Check that `tls_cert_file` and `tls_key_file` exist, the `pgw` user can read them, and they form a pair. |
 | `data_dir is in use by another pgw process` | Stop the other process. |
 | `bind: address already in use` | Stop the program that holds the port, or change the listener. |
-
-**The log shows upstream uses TLS, which pgw doesn't support**
-
-**Cause**
-
-pgw doesn't connect to PBXs over TLS. After 0.4.0, pgw answers the upstream's REGISTERs, and the apps' requests toward the upstream, with `503`.
-
-**Fix**
-
-Run `pgw upstream update --id <id> --transport tcp`, or `udp` if the PBX doesn't accept TCP.
-
-**The log shows upstream has a DNS name and no invite_source_cidrs; pgw refuses its calls**
-
-**Cause**
-
-No prefix allows the PBX's addresses, so pgw answers its calls with `403`.
-
-**Fix**
-
-Run `pgw upstream update --id <id> --invite-source-cidrs <list>` with the PBX's addresses. The list replaces the old one.
 
 ### Configuration changes
 

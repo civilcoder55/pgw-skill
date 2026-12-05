@@ -1,6 +1,6 @@
 # pgw settings
 
-Converted from the pgw docs at https://docs.pgw.sipmicro.services. The docs site has the latest version.
+From the pgw docs at https://docs.pgw.sipmicro.services.
 
 ## Contents
 
@@ -59,11 +59,10 @@ Set each `pgw serve` setting in an optional YAML file or in an environment varia
 
 | YAML key | Environment variable | Default | Range | Description |
 |---|---|---|---|---|
-| `hold_seconds` | `PGW_HOLD_SECONDS` | `30` | From 1 to 600, and longer than `provisional_timeout` and `app_handshake_timeout` | Seconds that pgw holds an INVITE for a sleeping app. |
+| `hold_seconds` | `PGW_HOLD_SECONDS` | `30` | From 1 to 600, and longer than `provisional_timeout` | Seconds that pgw holds an INVITE for a sleeping app. A new app connection has half of this time, at most 10 seconds, to finish TLS and send its first SIP bytes, and over WSS its whole WebSocket upgrade request. |
 | `delivery_mode` | `PGW_DELIVERY_MODE` | `provisional` | `provisional` or `always_push` | How an INVITE reaches an app with an open connection, for Apps without their own mode. See [How pgw works](https://docs.pgw.sipmicro.services/how-pgw-works#when-the-app-is-still-connected). |
 | `provisional_timeout` | `PGW_PROVISIONAL_TIMEOUT` | `3s` | At least `100ms`, and shorter than `hold_seconds` | In `provisional` mode, how long pgw waits for the app's first response before it holds the call and pushes. |
-| `max_held_per_binding` | `PGW_MAX_HELD_PER_BINDING` | `8` | From 1 to 1000, and at most `max_held_invites` | Calls held at once for one sleeping device. A call over the limit gets `486 Busy Here`, so the PBX can send it to voicemail. |
-| `max_held_invites` | `PGW_MAX_HELD_INVITES` | `10000` | From 1 to 1000000 | Calls held at once in total. A call over the limit gets `503` with `Retry-After: 5`. |
+| `max_held_invites` | `PGW_MAX_HELD_INVITES` | `10000` | From 1 to 1000000 | Calls held at once in total. A call over the limit gets `503` with `Retry-After: 5`. pgw also holds at most 8 calls for one sleeping device, and a call over that limit gets `486 Busy Here`, so the PBX can send it to voicemail. |
 | `max_bindings_per_aor` | `PGW_MAX_BINDINGS_PER_AOR` | `10` | From 1 to 1000 | Devices per SIP account. Over the limit, pgw removes the device that registered least recently, at pgw and at the PBX, and logs `binding removed: its AOR reached max_bindings_per_aor`. A device that registers again counts once. |
 
 ### App connections
@@ -71,36 +70,28 @@ Set each `pgw serve` setting in an optional YAML file or in an environment varia
 | YAML key | Environment variable | Default | Range | Description |
 |---|---|---|---|---|
 | `app_max_connections` | `PGW_APP_MAX_CONNECTIONS` | `250000` | From 1 to 10000000 | App connections open at once, TLS and WSS together. pgw closes a connection over the limit as soon as it accepts it. Keep it at least 1,000 below the open-file limit. At startup, pgw raises its soft open-file limit to the hard limit, and warns when the hard limit is lower than this setting plus 1,000. See [Tune the host](https://docs.pgw.sipmicro.services/tune-the-host). |
-| `app_handshake_timeout` | `PGW_APP_HANDSHAKE_TIMEOUT` | `10s` | From `1s` to `60s`, and shorter than `hold_seconds` | How long a new app connection has to finish TLS and send its first SIP bytes, and over WSS its whole WebSocket upgrade request, before pgw closes it. |
 | `app_idle_timeout` | `PGW_APP_IDLE_TIMEOUT` | `0s` | `0s`, or from `30s` to `24h` | How long an app connection can stay silent before pgw closes it. Any byte, a CRLF keepalive included, restarts the time. `0s` never closes a silent connection, which suits apps that sleep for hours. Otherwise, set it above your apps' keepalive interval. |
-| `app_request_rate_per_binding` | `PGW_APP_REQUEST_RATE_PER_BINDING` | `5` | From 0 to 1000, fractions allowed | Requests per second that one device can send toward its PBX, such as calls, messages, and in-dialog requests, ACK excluded. Over the limit, the request gets `503` with `Retry-After: 1`. Raise it for apps that send DTMF as SIP INFO. `0` turns the limit off. |
-| `app_request_burst_per_binding` | `PGW_APP_REQUEST_BURST_PER_BINDING` | `20` | From 1 to 10000 | Requests one device can start at once before `app_request_rate_per_binding` applies. |
+| `app_request_rate_per_binding` | `PGW_APP_REQUEST_RATE_PER_BINDING` | `5` | From 0 to 1000, fractions allowed | Requests per second that one device can send toward its PBX, such as calls, messages, and in-dialog requests, ACK excluded. Over the limit, the request gets `503` with `Retry-After: 1`. A device can send 20 at once before the rate applies. Raise it for apps that send DTMF as SIP INFO. `0` turns the limit off. |
 
 ### REGISTER limits and bans
 
 | YAML key | Environment variable | Default | Range | Description |
 |---|---|---|---|---|
 | `register_rate_per_ip` | `PGW_REGISTER_RATE_PER_IP` | `5` | From 0 to 1000, fractions allowed | REGISTERs per second from one source address. An IPv6 address counts by its /64. `0` turns the limit off. |
-| `register_auth_failures` | `PGW_REGISTER_AUTH_FAILURES` | `10` | From 0 to 1000 | REGISTERs from one source address that the PBX, or pgw in managed mode, can refuse for bad credentials within `register_auth_failure_window` before pgw bans the address for `register_ban`. An IPv6 address counts by its /64. `0` turns the ban off. |
-| `register_auth_failure_window` | `PGW_REGISTER_AUTH_FAILURE_WINDOW` | `10m` | From `1s` to `24h` | How long a refused password counts toward the ban. pgw checks the range even when the ban is off. |
+| `register_auth_failures` | `PGW_REGISTER_AUTH_FAILURES` | `10` | From 0 to 1000 | REGISTERs from one source address that the PBX, or pgw in managed mode, can refuse for bad credentials within 10 minutes before pgw bans the address for `register_ban`. An IPv6 address counts by its /64. `0` turns the ban off. |
 | `register_ban` | `PGW_REGISTER_BAN` | `15m` | From `1s` to `24h` | How long pgw refuses REGISTERs from a banned address. pgw checks the range even when the ban is off. |
 
 ### Pushes
 
 | YAML key | Environment variable | Default | Range | Description |
 |---|---|---|---|---|
-| `call_push_rate_per_binding` | `PGW_CALL_PUSH_RATE_PER_BINDING` | `10` | From 0 to 600 | Call and missed-call pushes per minute, not per second, to one device. Over the limit, a call gets `486 Busy Here` without a push, and pgw drops the missed-call push. `0` turns the limit off. |
-| `call_push_burst_per_binding` | `PGW_CALL_PUSH_BURST_PER_BINDING` | `5` | From 1 to 100 | Call and missed-call pushes one device can get at once before `call_push_rate_per_binding` applies. |
-| `push_workers` | `PGW_PUSH_WORKERS` | `64` | From 1 to 4096, and at most `push_queue_size` | Pushes in flight at once to each of APNs, FCM, and Web Push. One browser push service gets at most half of the Web Push workers, so one that stops answering can't hold up the others. |
-| `push_queue_size` | `PGW_PUSH_QUEUE_SIZE` | `1024` | From 16 to 1000000 | Pushes that wait for a free worker, per push service, in separate queues for calls and refreshes. When the call queue is full, the call gets `480 Temporarily Unavailable` at once. Refresh pushes wait for room. |
+| `call_push_rate_per_binding` | `PGW_CALL_PUSH_RATE_PER_BINDING` | `10` | From 0 to 600 | Call and missed-call pushes per minute, not per second, to one device. Over the limit, a call gets `486 Busy Here` without a push, and pgw drops the missed-call push. A device can get 5 at once before the rate applies. `0` turns the limit off. |
 | `webpush_hosts` | `PGW_WEBPUSH_HOSTS` | `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `web.push.apple.com`, `*.notify.windows.com` | A list of host names, IP addresses, or `*.` and a host name, each with an optional `:port` | The push services that a browser's subscription can name. `*.` matches any subdomain. An entry without a port matches only port 443. pgw answers a REGISTER whose subscription names another host with `400`, and sends no push to it. An empty list in the YAML file turns Web Push off. |
-| `refresh_workers` | `PGW_REFRESH_WORKERS` | `64` | From 1 to 4096 | Refresh pushes in flight at once. After a restart, many devices can be due together. |
 
 ### Managed mode
 
 | YAML key | Environment variable | Default | Range | Description |
 |---|---|---|---|---|
-| `managed_renewals_per_second` | `PGW_MANAGED_RENEWALS_PER_SECOND` | `20` | From 1 to 10000 | The most managed mode renewals per second at one upstream. After a restart, every managed device is due at once. |
 | `credential_silence_purge` | `PGW_CREDENTIAL_SILENCE_PURGE` | `168h` | From `1h` to `8760h` | How long a managed mode device can go without registering before pgw removes it and its registration at the PBX. The user and password stay. |
 | `managed_registration` | `PGW_MANAGED_REGISTRATION` | `per_user` | `per_user` or `per_device` | How pgw registers managed devices at the PBX, for upstreams without their own value. `per_user` registers one contact per user and pgw rings the devices. `per_device` registers each device. Don't change it across a restart while a managed upstream uses it. See [Choose how pgw registers devices](https://docs.pgw.sipmicro.services/upstreams/set-up-managed-mode#choose-how-pgw-registers-devices). |
 | `managed_refresh_push` | `PGW_MANAGED_REFRESH_PUSH` | `true` | `true` or `false` | Whether managed mode iOS and Android devices get a refresh push before their registration with pgw expires, for Apps without their own value. With the push off, a sleeping device sends no REGISTER, and pgw removes it after `credential_silence_purge` even when it is alive. |

@@ -1,6 +1,6 @@
 # pgw commands
 
-Converted from the pgw docs at https://docs.pgw.sipmicro.services. The docs site has the latest version.
+From the pgw docs at https://docs.pgw.sipmicro.services.
 
 ## Contents
 
@@ -30,9 +30,7 @@ Every command except `init`, `serve`, and `version` calls the admin API. Such a 
 | `pgw bootstrap [--name <name>]` | Creates the first tenant, named `default` unless you give `--name`, and prints its API key. Fails with `409` and `already bootstrapped` once the database holds a tenant. Needs the server's token in `PGW_BOOTSTRAP_TOKEN` or `--token`. When the current folder has a `.env` file, `bootstrap` also saves the key there as `PGW_API_KEY`. If other users can read `.env`, `bootstrap` first makes it readable by its owner only, and saves nothing when it can't. If saving fails, the key is still on standard output, and `bootstrap` exits with status 1 and says so. If your shell sets `PGW_API_KEY`, `bootstrap` warns that the shell's value overrides the saved key. Standard output carries only the key. |
 | `pgw app create <flags>` | Creates an App, and prints it without its credentials. See [pgw app create](#pgw-app-create). |
 | `pgw app list` | Lists the Apps without their credentials. A web App shows `vapid_public_key`. |
-| `pgw app set-name --id <id> --name <name>` | Sets the name, 1 to 64 characters, that log lines show for the App. `--name ""` removes it, and log lines show the bundle ID. |
-| `pgw app set-delivery-mode --id <id> --mode <mode>` | Sets the App's delivery mode: `provisional`, `always_push`, or `default` to use the gateway default. |
-| `pgw app set-managed-refresh-push --id <id> --value <value>` | Sets whether pgw sends the App's managed mode devices a refresh push: `on`, `off`, or `default` to use the gateway default. |
+| `pgw app update --id <id> <flags>` | Changes the App fields whose flags you give, and keeps the others. `--name` sets the name, 1 to 64 characters, that log lines show instead of the bundle ID, and `--name ""` removes it. `--delivery-mode` takes `provisional`, `always_push`, or `default` to use the gateway default. `--managed-refresh-push` sets whether pgw sends the App's managed mode devices a refresh push: `on`, `off`, or `default`. For a web App, `--vapid-subject` changes the contact URI that push services see. |
 | `pgw app export-vapid-key --id <id> [--out <file>]` | Writes a web App's VAPID private key in PEM, for a backup. With `--out`, pgw creates the file with mode `0600`, fails if it exists, and prints nothing. Anyone with the key can send pushes to the tenant's browsers. |
 | `pgw upstream create <flags>` | Creates an upstream. See [pgw upstream create](#pgw-upstream-create). |
 | `pgw upstream update --id <id> <flags>` | Changes the upstream fields whose flags you give, and keeps the others. See [pgw upstream update](#pgw-upstream-update). |

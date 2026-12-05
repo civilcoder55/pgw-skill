@@ -1,6 +1,6 @@
 # SIP responses that pgw sends
 
-Converted from the pgw docs at https://docs.pgw.sipmicro.services. The docs site has the latest version.
+From the pgw docs at https://docs.pgw.sipmicro.services.
 
 ## Contents
 
@@ -47,7 +47,6 @@ pgw never answers an ACK. It drops an ACK with a bad Via or with Max-Forwards 0,
 | `404 Not Found` | The upstream that the device registered through no longer exists. |
 | `480 Temporarily Unavailable` with `Warning: 399 <hostname> "sips requires a TLS upstream"` | The request uses `sips:`. pgw doesn't connect to PBXs over TLS, so it can't keep the request secure to the PBX. |
 | `503 Service Unavailable` with `Retry-After: 1` | The device exceeded `app_request_rate_per_binding`. |
-| `503 Service Unavailable` with `Warning: 399 pgw "upstream transport tls is not supported"` | The device's upstream has the transport `tls`, which pgw doesn't support. pgw forwards nothing to it. pgw sends this response only after 0.4.0. |
 | `CANCEL` with `Reason: SIP;cause=200;text="Call completed elsewhere"` | Another device of the same user answered a call that pgw rang on every device. The app dismisses its ringing screen, and pgw sends it no missed-call push. A CANCEL from the PBX reaches every device with the PBX's Reason headers. |
 
 pgw doesn't answer `408` to a request other than INVITE. When the other side doesn't answer such a request within 32 seconds, the sender's own transaction times out.
@@ -77,7 +76,6 @@ pgw doesn't answer `408` to a request other than INVITE. When the other side doe
 | `500 Server Internal Error` with `Retry-After: 5` | The app unregistered, and pgw couldn't remove the binding from its database. |
 | `503 Service Unavailable` with `Retry-After: 5` | The source address exceeded `register_rate_per_ip`. |
 | `503 Service Unavailable` with `Retry-After` set to the rest of the ban | The PBX, or pgw in managed mode, refused `register_auth_failures` REGISTERs from the source address for bad credentials, and pgw banned the address for `register_ban`. pgw doesn't forward the REGISTER to the PBX. A refresh over the connection that registered the same account, with the same username, no credentials, or only a token after the device registered with a token, still goes through. |
-| `503 Service Unavailable` with `Warning: 399 pgw "upstream transport tls is not supported"` | The upstream has the transport `tls`, which pgw doesn't support. pgw forwards nothing to it. pgw sends this response only after 0.4.0. |
 | `504 Server Time-out` | The PBX didn't answer a forwarded REGISTER within 20 seconds. |
 | `555 Push Notification Service Not Supported` with `Feature-Caps: *;+sip.pns="apns,fcm,webpush"` | No App in the tenant matches the push parameters, the App was deleted while the PBX answered, or `pn-provider` names a service that pgw doesn't send pushes through. The Feature-Caps lists the services that pgw supports. |
 
@@ -116,7 +114,7 @@ pgw renews at a random point between 40% and 50% of the PBX's grant, so that dev
 | `480 Temporarily Unavailable` with a `Reason` header | pgw couldn't reach the app. The `Reason` header (RFC 3326) names why. See [Reason texts of a 480](#reason-texts-of-a-480). |
 | `480 Temporarily Unavailable` without a `Reason` header | The app's connection closed before pgw could relay a request inside a call, the device's binding was removed between its wake-up and the delivery of the held INVITE, or the app's INVITE transaction ended without a final response. |
 | `482 Loop Detected` | A second INVITE with the same Call-ID, From tag, and CSeq arrived for the device while the first is in progress. |
-| `486 Busy Here` | pgw holds `max_held_per_binding` calls for the device already, or the device reached `call_push_rate_per_binding`. pgw sends no push for the call. |
+| `486 Busy Here` | pgw holds 8 calls for the device already, or the device reached `call_push_rate_per_binding`. pgw sends no push for the call. |
 | `487 Request Terminated` | The PBX cancelled the INVITE. |
 | `503 Service Unavailable` with `Retry-After: 5` | pgw holds `max_held_invites` calls already. |
 
