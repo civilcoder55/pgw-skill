@@ -52,14 +52,6 @@ cp -R pgw-skill/skills/pgw ~/.claude/skills/
 
 Call the skill as `/pgw`, followed by your request.
 
-### Claude apps
-
-Zip the skill folder so that `pgw/SKILL.md` is inside the archive, then upload `pgw.zip` in **Customize > Skills**:
-
-```bash
-cd pgw-skill/skills && zip -r ../../pgw.zip pgw
-```
-
 ### Other agents
 
 The skill is a plain folder: `skills/pgw/SKILL.md` and the Markdown files in `skills/pgw/references/`. Any agent that reads Agent Skills can load it from there.
