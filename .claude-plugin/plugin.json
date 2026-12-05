@@ -1,0 +1,9 @@
+{
+  "name": "pgw",
+  "version": "0.4.0",
+  "description": "Install, configure, and troubleshoot pgw, the SIP push notification gateway, and configure Asterisk, FreeSWITCH, or Kamailio to work through it.",
+  "author": { "name": "sipmicro.services", "url": "https://pgw.sipmicro.services" },
+  "homepage": "https://docs.pgw.sipmicro.services",
+  "license": "Apache-2.0",
+  "keywords": ["sip", "voip", "push", "apns", "fcm", "asterisk", "freeswitch", "kamailio"]
+}

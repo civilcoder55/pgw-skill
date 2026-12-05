@@ -1,0 +1,154 @@
+# Your test setup, for: pgw config sync tenant.yaml
+# A credential is a reference: a *_file path next to this file, or a *_env
+# name that starts with PGW_ and is set in .env.
+# A setting that stays commented after you uncomment its block is optional.
+# Without it, pgw uses the default that its comment names.
+
+apps:
+  # Uncomment the app that you test, and put its credential next to this file.
+  #
+  # Android. bundle_id is the application ID. fcm_project_id is the Firebase
+  # project ID, and fcm_project_number is its number. Linphone sends the
+  # number.
+  # - platform: android
+  #   bundle_id: com.example.phone
+  #   fcm_project_id: my-firebase-project
+  #   fcm_project_number: "123456789012"
+  #   fcm_service_account_json_file: service-account.json
+  #   # Or the key in a variable, in place of the file:
+  #   # fcm_service_account_json_env: PGW_FCM_SERVICE_ACCOUNT
+  #   # The name that log lines show instead of the bundle ID.
+  #   # name: Example Phone
+  #   # provisional or always_push. Default: delivery_mode in config.yaml.
+  #   # delivery_mode: provisional
+  #   # Whether managed mode devices get a refresh push before their
+  #   # registration expires. "on" or "off". Default: config.yaml.
+  #   # managed_refresh_push: "on"
+  #
+  # iOS. apns_key_pem_file is the .p8 key from your Apple developer account.
+  # apns_environment is sandbox for a debug build and production for a store
+  # build.
+  # - platform: ios
+  #   bundle_id: com.example.phone
+  #   apns_team_id: ABCDE12345
+  #   apns_key_id: ABC123DEFG
+  #   apns_key_pem_file: AuthKey.p8
+  #   apns_environment: sandbox
+  #   # Or the key in a variable, in place of the file:
+  #   # apns_key_pem_env: PGW_APNS_KEY
+  #   # name: Example Phone
+  #   # delivery_mode: provisional
+  #   # managed_refresh_push: "on"
+  #
+  # Web. Needs app_wss_listen in config.yaml and a certificate that browsers
+  # trust. A tenant has one web app.
+  # - platform: web
+  #   bundle_id: web
+  #   vapid_subject: mailto:you@example.com
+  #   # A P-256 private key in PEM. Without one, pgw generates a key. The key
+  #   # can't change later, because a new key ends every browser subscription.
+  #   # vapid_private_key_pem_file: vapid.pem
+  #   # vapid_private_key_pem_env: PGW_VAPID_KEY
+  #   # name: Example Web Phone
+  #   # delivery_mode: provisional
+  #
+
+upstreams:
+  # Your PBX, in passthrough mode: the phones register at the PBX through pgw.
+  # Set host to the PBX's DNS name or IP address: pgw sends to it, and phones
+  # can register to it as their SIP domain. A DNS name also needs
+  # invite_source_cidrs, the addresses that the PBX sends INVITEs from. The list
+  # replaces the host's own address, so include that address as well. A PBX in
+  # Docker on this computer needs the Docker network's CIDR and this computer's
+  # address there.
+  - host: <pbx-host>
+    name: PBX
+    # udp or tcp. Default: udp.
+    transport: udp
+    # invite_source_cidrs: [172.17.0.0/16, 192.0.2.10/32]
+    # Other SIP domains that phones register to through this PBX: names, and
+    # "*." and a name for every name under it. Quote a wildcard.
+    # domains: [acme.example.com, "*.customers.example.com"]
+    # The PBX port. Default: 5060.
+    # port: 5060
+    # The registration expiry, in seconds, that pgw asks the PBX for.
+    # Default: 3600.
+    # max_expires: 3600
+    # Refuse a registration when the PBX's answer drops pgw's Path.
+    # Default: true.
+    # strict_path: true
+    # path sends the PBX the phone's Contact and a Path to pgw. masquerade
+    # sends pgw's own address, for a PBX without Path support. Default: path.
+    # It can't change after the first sync.
+    # contact_strategy: path
+    # The interval, in seconds, of the OPTIONS that pgw sends the PBX, from 5
+    # to 3600. 0 sends none. Default: 30.
+    # keepalive_seconds: 30
+    users: []
+
+  # A PBX in managed mode: pgw holds the users and registers them at the PBX.
+  # An upstream's mode can't change after the first sync, so choose before you
+  # sync. Set PGW_PASSWORD_1001 in .env. A managed upstream takes port,
+  # transport, domains, max_expires, strict_path, and keepalive_seconds as
+  # above, and always uses contact_strategy masquerade.
+  # - host: <managed-pbx-host>
+  #   name: PBX managed
+  #   transport: udp
+  #   mode: managed
+  #   # The digest realm that pgw challenges phones with, such as asterisk.
+  #   # Default: the domain that the phone registers to, which is the host on
+  #   # an upstream without domains. It can't change after the first sync.
+  #   # realm: asterisk
+  #   # per_user registers one contact for each user at the PBX. per_device
+  #   # registers each device. Default: managed_registration in config.yaml.
+  #   # managed_registration: per_user
+  #   # How phones authenticate to pgw: digest, bearer, or both. bearer and
+  #   # both need the bearer settings. Default: digest.
+  #   # app_auth: both
+  #   # bearer:
+  #   #   issuer: https://id.example.com
+  #   #   audience: pgw
+  #   #   jwks_url: https://id.example.com/.well-known/jwks.json
+  #   users:
+  #     - username: "1001"
+  #       password_env: PGW_PASSWORD_1001
+  #       # Required on an upstream with domains: the domain that the user's
+  #       # phones register to, the host or a name that domains match. The
+  #       # same username at another domain is another user. It can't change.
+  #       # domain: acme.example.com
+  #       # Or the password in a file:
+  #       # password_file: 1001.password
+  #       # The username that the PBX knows the account by, when it differs.
+  #       # auth_username: alice-auth
+  #       # Default: true.
+  #       # enabled: true
+
+  # A PBX in managed mode whose users are the subscribers in a Kamailio
+  # database. pgw reads the database, so the upstream lists no users. The user
+  # source can't change after the first sync. Set PGW_KAMAILIO_PASSWORD in
+  # .env.
+  # - host: <kamailio-host>
+  #   name: Kamailio
+  #   mode: managed
+  #   user_source: kamailio
+  #   kamailio:
+  #     # mysql, which also reads MariaDB, or postgres.
+  #     driver: mysql
+  #     host: db.example.com
+  #     user: pgw_read
+  #     password_env: PGW_KAMAILIO_PASSWORD
+  #     database: kamailio
+  #     # Default: 3306 for mysql, 5432 for postgres.
+  #     # port: 3306
+  #     # verify, require, or off. Default: verify.
+  #     # tls: verify
+  #     # Look subscribers up by username and domain. Default: true. It can't
+  #     # change after the first sync.
+  #     # use_domain: true
+  #     # subscriber_table: subscriber
+  #     # username_column: username
+  #     # domain_column: domain
+  #     # password_column: password
+  #     # ha1_column: ha1
+  #     # domain_table: domain
+  #     # domain_table_column: domain

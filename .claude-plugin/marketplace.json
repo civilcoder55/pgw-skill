@@ -1,0 +1,15 @@
+{
+  "name": "pgw",
+  "description": "The pgw agent skill: set up and configure the pgw SIP push notification gateway.",
+  "owner": {
+    "name": "sipmicro.services",
+    "url": "https://pgw.sipmicro.services"
+  },
+  "plugins": [
+    {
+      "name": "pgw",
+      "source": "./",
+      "description": "Install, configure, and troubleshoot pgw, the SIP push notification gateway."
+    }
+  ]
+}
